@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Student Management System</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.12.0/font/bootstrap-icons.css" />
+    <style>
+        .student-photo {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        .file-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container my-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Student Management System</h1>
+            <a href="index.html" class="btn btn-outline-secondary">🏠 Home</a>
+        </div>
+        
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <button class="btn btn-primary" id="addStudentButton"><i class="bi bi-person-plus"></i> Add Student</button>
+                <label class="btn btn-secondary mb-0"><i class="bi bi-file-arrow-up"></i> Import CSV
+                    <input type="file" id="csvFileInput" accept=".csv" class="file-input" />
+                </label>
+                <button class="btn btn-success" id="exportCSV"><i class="bi bi-file-arrow-down"></i> Export CSV</button>
+            </div>
+            <div class="text-end">
+                <div id="dateTimeDisplay"></div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Form Column -->
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header">Student Form</div>
+                    <div class="card-body">
+                        <form id="studentForm">
+                            <input type="hidden" id="editIndex" value="-1" />
+                            <div class="mb-3">
+                                <label class="form-label">First Name</label>
+                                <input type="text" id="firstName" class="form-control" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Last Name</label>
+                                <input type="text" id="lastName" class="form-control" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" id="email" class="form-control" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Phone</label>
+                                <input type="tel" id="phone" class="form-control" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">DOB</label>
+                                <input type="date" id="dob" class="form-control" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Course</label>
+                                <select id="course" class="form-select" required>
+                                    <option value="">Select Course</option>
+                                    <option value="CSE">CSE</option>
+                                    <option value="IT">IT</option>
+                                    <option value="EEE">EEE</option>
+                                    <option value="ECE">ECE</option>
+                                    <option value="AIDS">AIDS</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Year</label>
+                                <select id="year" class="form-select" required>
+                                    <option value="">Select Year</option>
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Credits</label>
+                                <input type="number" id="credits" class="form-control" min="0" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Photo (optional)</label>
+                                <input type="file" id="photo" accept="image/*" class="form-control" />
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="submitBtn">Add Student</button>
+                            <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display:none;">Cancel</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <!-- Table Column -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header">Student List</div>
+                    <div class="card-body">
+                        <table class="table table-bordered table-hover" id="studentTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Photo</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>DOB</th>
+                                    <th>Course</th>
+                                    <th>Year</th>
+                                    <th>Credits</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Student rows will go here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <div>Total Students: <span id="totalStudents">0</span></div>
+                    <div>Average Age: <span id="averageAge">0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const studentForm = document.getElementById('studentForm');
+        const studentTableBody = document.querySelector('#studentTable tbody');
+        const csvFileInput = document.getElementById('csvFileInput');
+        const exportCSVButton = document.getElementById('exportCSV');
+        const addStudentButton = document.getElementById('addStudentButton');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const totalStudentsDisplay = document.getElementById('totalStudents');
+        const averageAgeDisplay = document.getElementById('averageAge');
+
+        let students = [];
+
+        function calculateAge(dob) {
+            const birthDate = new Date(dob);
+            const ageDiff = Date.now() - birthDate.getTime();
+            const ageDate = new Date(ageDiff);
+            return Math.abs(ageDate.getUTCFullYear() - 1970);
+        }
+
+        function updateTable() {
+            studentTableBody.innerHTML = '';
+            students.forEach((student, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><img src="${student.photo || 'https://via.placeholder.com/50'}" class="student-photo" /></td>
+                    <td>${student.firstName} ${student.lastName}</td>
+                    <td>${student.email}</td>
+                    <td>${student.phone}</td>
+                    <td>${student.dob}</td>
+                    <td>${student.course}</td>
+                    <td>${student.year}</td>
+                    <td>${student.credits}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" onclick="editStudent(${index})"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteStudent(${index})"><i class="bi bi-trash"></i></button>
+                    </td>
+                `;
+                studentTableBody.appendChild(row);
+            });
+            totalStudentsDisplay.textContent = students.length;
+            const totalAge = students.reduce((sum, s) => sum + calculateAge(s.dob), 0);
+            averageAgeDisplay.textContent = students.length ? (totalAge / students.length).toFixed(1) : 0;
+        }
+
+        studentForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newStudent = {
+                firstName: document.getElementById('firstName').value,
+                lastName: document.getElementById('lastName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                dob: document.getElementById('dob').value,
+                course: document.getElementById('course').value,
+                year: document.getElementById('year').value,
+                credits: document.getElementById('credits').value,
+                photo: ''
+            };
+
+            const photoInput = document.getElementById('photo');
+            if (photoInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    newStudent.photo = e.target.result;
+                    saveStudent(newStudent);
+                };
+                reader.readAsDataURL(photoInput.files[0]);
+            } else {
+                saveStudent(newStudent);
+            }
+        });
+
+        function saveStudent(newStudent) {
+            const editIndex = parseInt(document.getElementById('editIndex').value);
+            if (editIndex >= 0) {
+                students[editIndex] = newStudent;
+                document.getElementById('submitBtn').textContent = 'Add Student';
+                cancelEditBtn.style.display = 'none';
+                document.getElementById('editIndex').value = -1;
+            } else {
+                students.push(newStudent);
+            }
+            studentForm.reset();
+            updateTable();
+        }
+
+        function editStudent(index) {
+            const s = students[index];
+            document.getElementById('firstName').value = s.firstName;
+            document.getElementById('lastName').value = s.lastName;
+            document.getElementById('email').value = s.email;
+            document.getElementById('phone').value = s.phone;
+            document.getElementById('dob').value = s.dob;
+            document.getElementById('course').value = s.course;
+            document.getElementById('year').value = s.year;
+            document.getElementById('credits').value = s.credits;
+            document.getElementById('editIndex').value = index;
+            document.getElementById('submitBtn').textContent = 'Update Student';
+            cancelEditBtn.style.display = 'inline-block';
+        }
+
+        cancelEditBtn.addEventListener('click', () => {
+            studentForm.reset();
+            document.getElementById('submitBtn').textContent = 'Add Student';
+            cancelEditBtn.style.display = 'none';
+            document.getElementById('editIndex').value = -1;
+        });
+
+        function deleteStudent(index) {
+            if (confirm('Are you sure you want to delete this student?')) {
+                students.splice(index, 1);
+                updateTable();
+            }
+        }
+
+        csvFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const lines = e.target.result.split('\n');
+                    lines.forEach(line => {
+                        const [firstName, lastName, email, phone, dob, course, year, credits] = line.split(',');
+                        if (firstName) {
+                            students.push({ firstName, lastName, email, phone, dob, course, year, credits, photo: '' });
+                        }
+                    });
+                    updateTable();
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        exportCSVButton.addEventListener('click', () => {
+            let csv = 'First Name,Last Name,Email,Phone,DOB,Course,Year,Credits\n';
+            students.forEach(s => {
+                csv += `${s.firstName},${s.lastName},${s.email},${s.phone},${s.dob},${s.course},${s.year},${s.credits}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'students.csv';
+            link.click();
+        });
+    </script>
+</body>
+</html>
