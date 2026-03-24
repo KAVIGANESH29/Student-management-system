@@ -1,0 +1,35 @@
+Student Management System (Web-Based CRUD Application)
+
+A responsive web-based Student Management System built using HTML, CSS, JavaScript, and Bootstrap.
+
+Features
+- Add, Edit, Delete student records (CRUD)
+- Upload student profile photo
+- Import student data via CSV
+- Export student data to CSV
+- Dynamic table updates
+- Average age calculation
+- Local storage support (data persistence)
+- Responsive UI
+
+Tech Stack
+- HTML5
+- CSS3 (Bootstrap 5)
+- JavaScript (Vanilla JS)
+
+Key Concepts
+- DOM Manipulation
+- Event Handling
+- FileReader API
+- Local Storage
+- CRUD Operations
+
+How to Run
+1. Clone the repository
+2. Open `index.html` in browser
+
+Future Enhancement: Backend integration using Node.js or Flask.
+
+Author
+Kaviganesh S 
+230071601074
